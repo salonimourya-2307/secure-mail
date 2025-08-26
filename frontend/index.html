@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Secure Mail Client</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-image: url(https://helpdeskgeek.com/wp-content/pictures/2019/09/email-server-1.jpeg);
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      margin-top: 30px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    h2, h3, h4 {
+      text-align: center;
+      color: #333;
+    }
+    form {
+      margin-bottom: 20px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      transition: 0.3s;
+      color: #333;
+      background: white;
+    }
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="password"]:focus,
+    textarea:focus {
+      border-color: #2575fc;
+      box-shadow: 0 0 5px rgba(37, 117, 252, 0.5);
+      outline: none;
+    }
+    button {
+      padding: 10px 20px;
+      background-color: #2575fc;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #1e63d3;
+    }
+    #inboxList div {
+      border-bottom: 1px solid #ccc;
+      padding: 10px;
+      cursor: pointer;
+      border-radius: 5px;
+      margin-bottom: 5px;
+      color: #333;
+      background: white;
+    }
+    #inboxList div:hover {
+      background-color: #f1f1f1;
+    }
+    .email-item.read {
+      background-color: #e9ecef;
+    }
+    .timestamp {
+      float: right;
+      font-size: 0.85em;
+      color: #666;
+    }
+    .download-link {
+      display: block;
+      margin-top: 5px;
+      color: #2575fc;
+    }
+    .download-link:hover {
+      text-decoration: underline;
+    }
+    #attachmentsList {
+      margin-top: 10px;
+    }
+    .error {
+      color: red;
+      font-size: 0.9em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    #loginForm, #registerForm, #inboxSection {
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+    body.dark-mode {
+      background: #1b2a41;
+      color: #e0e0e0;
+    }
+    body.dark-mode .container {
+      background-color: #2f2f2f;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+      color: #e0e0e0;
+    }
+    body.dark-mode input,
+    body.dark-mode textarea {
+      background-color: #2a2a2a;
+      color: #e0e0e0;
+      border-color: #444;
+    }
+    body.dark-mode input:focus,
+    body.dark-mode textarea:focus {
+      border-color: #5f5fff;
+      box-shadow: 0 0 5px rgba(95, 95, 255, 0.5);
+    }
+    body.dark-mode button {
+      background-color: #5f5fff;
+      color: white;
+    }
+    body.dark-mode button:hover {
+      background-color: #4c4cd9;
+    }
+    body.dark-mode #inboxList div {
+      background-color: #2c2c2c;
+      border-color: #444;
+      color: #e0e0e0;
+    }
+    body.dark-mode .email-item.read {
+      background-color: #2f2f2f;
+    }
+    body.dark-mode .download-link {
+      color: #91aaff;
+    }
+    .toggle-darkmode-wrapper {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Secure Mail Client</h2>
+
+    <div class="toggle-darkmode-wrapper">
+      <button onclick="toggleDarkMode()">🌙 Toggle Dark Mode</button>
+    </div>
+
+    <div id="loginForm">
+      <h3>Login</h3>
+      <div class="error" id="loginError"></div>
+      <form>
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+      <p>Don't have an account? <button id="goToRegister">Register</button></p>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <h3>Register</h3>
+      <div class="error" id="registerError"></div>
+      <form>
+        <input type="email" id="registerEmail" placeholder="Email" required>
+        <input type="password" id="registerPassword" placeholder="Password" required>
+        <input type="password" id="registerConfirmPassword" placeholder="Confirm Password" required>
+        <button type="submit">Register</button>
+      </form>
+      <p>Already have an account? <button id="goToLogin">Login</button></p>
+    </div>
+
+    <div id="inboxSection" style="display:none;">
+      <h3 id="userGreeting"></h3>
+      <button onclick="logout()">Logout</button>
+      <button onclick="showCompose()">Compose</button>
+
+      <div id="composeForm" style="display:none;">
+        <h4>New Email</h4>
+        <div class="error" id="composeError"></div>
+        <form onsubmit="sendEmail(event)">
+          <input type="email" id="to" placeholder="To" required>
+          <input type="text" id="cc" placeholder="CC (comma-separated)">
+          <input type="text" id="subject" placeholder="Subject" required>
+          <textarea id="message" placeholder="Message" required></textarea>
+          <input type="text" id="encryptionKey" placeholder="Encryption Key" required>
+          <input type="file" id="attachments" multiple>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+
+      <h4>Inbox</h4>
+      <div id="inboxList"></div>
+
+      <div id="emailContentSection" style="display:none;">
+        <h4>Email Content</h4>
+        <div id="keyInputSection">
+          <input type="text" id="decryptionKey" placeholder="Enter Decryption Key">
+          <button onclick="applyDecryption()">Decrypt</button>
+        </div>
+        <pre id="emailContent"></pre>
+        <div id="attachmentsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dark mode toggle and persist in localStorage
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      const darkModeOn = document.body.classList.contains('dark-mode');
+      localStorage.setItem('darkMode', darkModeOn ? 'enabled' : 'disabled');
+    }
+
+    window.onload = () => {
+      const mode = localStorage.getItem('darkMode');
+      if (mode === 'enabled') {
+        document.body.classList.add('dark-mode');
+      }
+      logout();
+    };
+
+    // Storage and state variables
+    const storedUsers = localStorage.getItem('registeredUsers');
+    const registeredUsers = storedUsers ? JSON.parse(storedUsers) : {};
+    const storedEmails = localStorage.getItem('emails');
+    const emails = storedEmails ? JSON.parse(storedEmails) : [];
+    let loggedInUser = "";
+    let currentEmail = null;
+
+    function saveUsers() {
+      localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
+    }
+
+    function saveEmails() {
+      localStorage.setItem('emails', JSON.stringify(emails));
+    }
+
+    // Show compose form
+    function showCompose() {
+      document.getElementById('composeForm').style.display = 'block';
+      document.getElementById('emailContentSection').style.display = 'none';
+      document.getElementById('composeError').textContent = '';
+      // Clear form inputs
+      document.getElementById('to').value = '';
+      document.getElementById('cc').value = '';
+      document.getElementById('subject').value = '';
+      document.getElementById('message').value = '';
+      document.getElementById('encryptionKey').value = '';
+      document.getElementById('attachments').value = '';
+    }
+
+    // Logout user and reset UI
+    function logout() {
+      loggedInUser = "";
+      document.getElementById('inboxSection').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('loginError').textContent = '';
+      document.getElementById('registerError').textContent = '';
+      document.getElementById('composeError').textContent = '';
+    }
+
+    // Simple Caesar cipher encrypt/decrypt (shift by key length)
+    function encrypt(text, key) {
+      let shift = key.length % 26;
+      return [...text].map(c => {
+        let code = c.charCodeAt(0);
+        if (code >= 32 && code <= 126) {
+          return String.fromCharCode(32 + ((code - 32 + shift) % 95));
+        }
+        return c;
+      }).join('');
+    }
+
+    function decrypt(text, key) {
+      let shift = key.length % 26;
+      return [...text].map(c => {
+        let code = c.charCodeAt(0);
+        if (code >= 32 && code <= 126) {
+          return String.fromCharCode(32 + ((code - 32 - shift + 95) % 95));
+        }
+        return c;
+      }).join('');
+    }
+
+    // Send email function with validations
+    function sendEmail(e) {
+      e.preventDefault();
+      const to = document.getElementById('to').value.trim().toLowerCase();
+      const ccRaw = document.getElementById('cc').value.trim().toLowerCase();
+      const subject = document.getElementById('subject').value.trim();
+      const message = document.getElementById('message').value.trim();
+      const key = document.getElementById('encryptionKey').value.trim();
+      const composeError = document.getElementById('composeError');
+
+      composeError.textContent = '';
+
+      if (!to || !subject || !message || !key) {
+        composeError.textContent = "All fields including Encryption Key are required.";
+        return;
+      }
+
+      if (!registeredUsers[to]) {
+        composeError.textContent = "Recipient email not found.";
+        return;
+      }
+
+      const ccList = ccRaw ? ccRaw.split(',').map(email => email.trim()).filter(email => email) : [];
+      for (const ccEmail of ccList) {
+        if (!registeredUsers[ccEmail]) {
+          composeError.textContent = `CC email "${ccEmail}" not found.`;
+          return;
+        }
+      }
+
+      const attachments = [];
+      const files = document.getElementById('attachments').files;
+
+      if(files.length > 0) {
+        let loadedFiles = 0;
+        for (let file of files) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            attachments.push({ name: file.name, dataURL: e.target.result });
+            loadedFiles++;
+            if (loadedFiles === files.length) {
+              finalizeSend();
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+      } else {
+        finalizeSend();
+      }
+
+      function finalizeSend() {
+        const encrypted = encrypt(message, key);
+        const newEmail = {
+          id: Date.now(),
+          from: loggedInUser,
+          to: to,
+          cc: ccList,
+          subject: subject,
+          message: encrypted,
+          timestamp: new Date().toLocaleString(),
+          attachments: attachments,
+          readBy: [],
+        };
+
+        emails.push(newEmail);
+        saveEmails();
+
+        document.getElementById('composeForm').style.display = 'none';
+        loadInbox();
+      }
+    }
+
+    // Load inbox emails for logged-in user
+    function loadInbox() {
+      document.getElementById('composeForm').style.display = 'none';
+      document.getElementById('emailContentSection').style.display = 'none';
+      const inboxList = document.getElementById('inboxList');
+      inboxList.innerHTML = '';
+
+      const inboxEmails = emails.filter(email => 
+        email.to === loggedInUser || email.cc.includes(loggedInUser)
+      );
+
+      if (inboxEmails.length === 0) {
+        inboxList.innerHTML = '<p>No emails found.</p>';
+        return;
+      }
+
+      inboxEmails.sort((a, b) => b.id - a.id);
+
+      inboxEmails.forEach(email => {
+        const div = document.createElement('div');
+        div.className = 'email-item' + (email.readBy.includes(loggedInUser) ? ' read' : '');
+        div.innerHTML = `<strong>From:</strong> ${email.from} <br>
+                         <strong>Subject:</strong> ${email.subject} 
+                         <span class="timestamp">${email.timestamp}</span>`;
+        div.onclick = () => viewEmail(email.id);
+        inboxList.appendChild(div);
+      });
+    }
+
+    // View email content with decryption key input
+    function viewEmail(id) {
+      currentEmail = emails.find(e => e.id === id);
+      if (!currentEmail) return;
+
+      document.getElementById('emailContentSection').style.display = 'block';
+      document.getElementById('composeForm').style.display = 'none';
+      document.getElementById('emailContent').textContent = '';
+      document.getElementById('decryptionKey').value = '';
+      document.getElementById('attachmentsList').innerHTML = '';
+      document.getElementById('keyInputSection').style.display = 'block';
+
+      // Mark as read
+      if (!currentEmail.readBy.includes(loggedInUser)) {
+        currentEmail.readBy.push(loggedInUser);
+        saveEmails();
+        loadInbox();
+      }
+    }
+
+    // Apply decryption when user inputs key
+    function applyDecryption() {
+      const key = document.getElementById('decryptionKey').value.trim();
+      const emailContent = document.getElementById('emailContent');
+      const attachmentsList = document.getElementById('attachmentsList');
+
+      if (!key) {
+        emailContent.textContent = "Please enter the decryption key.";
+        attachmentsList.innerHTML = '';
+        return;
+      }
+
+      const decryptedMessage = decrypt(currentEmail.message, key);
+
+      // Basic check to see if decrypted message is valid (here we assume readable ASCII chars)
+      const printable = /^[\x20-\x7E\r\n\t]*$/.test(decryptedMessage);
+      if (!printable) {
+        emailContent.textContent = "Incorrect decryption key or corrupted message.";
+        attachmentsList.innerHTML = '';
+        return;
+      }
+
+      emailContent.textContent = decryptedMessage;
+
+      // Show attachments links
+      if (currentEmail.attachments.length > 0) {
+        attachmentsList.innerHTML = '<h5>Attachments:</h5>';
+        currentEmail.attachments.forEach(att => {
+          const a = document.createElement('a');
+          a.href = att.dataURL;
+          a.download = att.name;
+          a.textContent = att.name;
+          a.className = 'download-link';
+          attachmentsList.appendChild(a);
+        });
+      } else {
+        attachmentsList.innerHTML = '';
+      }
+
+      document.getElementById('keyInputSection').style.display = 'none';
+    }
+
+    // Login form handling
+    document.querySelector('#loginForm form').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const loginError = document.getElementById('loginError');
+      loginError.textContent = '';
+
+      if (!email || !password) {
+        loginError.textContent = "Please enter email and password.";
+        return;
+      }
+
+      if (registeredUsers[email] && registeredUsers[email] === password) {
+        loggedInUser = email;
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'none';
+        document.getElementById('inboxSection').style.display = 'block';
+        document.getElementById('userGreeting').textContent = `Welcome, ${loggedInUser}`;
+        loadInbox();
+      } else {
+        loginError.textContent = "Invalid login credentials.";
+      }
+    });
+
+    // Register form handling
+    document.querySelector('#registerForm form').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('registerEmail').value.trim().toLowerCase();
+      const password = document.getElementById('registerPassword').value;
+      const confirmPassword = document.getElementById('registerConfirmPassword').value;
+      const registerError = document.getElementById('registerError');
+      registerError.textContent = '';
+
+      if (!email || !password || !confirmPassword) {
+        registerError.textContent = "Please fill all fields.";
+        return;
+      }
+
+      if (registeredUsers[email]) {
+        registerError.textContent = "This email is already registered. Please login.";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        registerError.textContent = "Passwords don't match!";
+        return;
+      }
+
+      registeredUsers[email] = password;
+      saveUsers();
+
+      registerError.style.color = 'green';
+      registerError.textContent = "Registration successful! Please login.";
+      setTimeout(() => {
+        registerError.textContent = '';
+        registerError.style.color = 'red';
+        showLoginForm();
+      }, 2000);
+    });
+
+    // Switch to register form
+    document.getElementById('goToRegister').addEventListener('click', () => {
+      showRegisterForm();
+    });
+
+    // Switch to login form
+    document.getElementById('goToLogin').addEventListener('click', () => {
+      showLoginForm();
+    });
+
+    function showRegisterForm() {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('registerForm').style.display = 'block';
+      document.getElementById('loginError').textContent = '';
+      document.getElementById('registerError').textContent = '';
+    }
+
+    function showLoginForm() {
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('loginError').textContent = '';
+      document.getElementById('registerError').textContent = '';
+    }
+    if (registeredUsers[email] && registeredUsers[email] === password) {
+  loggedInUser = email;
+
+  // Refresh emails from localStorage to avoid stale data
+  const storedEmails = localStorage.getItem('emails');
+  if (storedEmails) {
+    emails.length = 0; // Clear current array
+    emails.push(...JSON.parse(storedEmails));
+  }
+
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('inboxSection').style.display = 'block';
+  document.getElementById('userGreeting').textContent = `Welcome, ${loggedInUser}`;
+  loadInbox();
+} else {
+  loginError.textContent = "Invalid login credentials.";
+}
+function logout() {
+  loggedInUser = "";
+  currentEmail = null; // Reset current email
+  document.getElementById('inboxSection').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('loginError').textContent = '';
+  document.getElementById('registerError').textContent = '';
+  document.getElementById('composeError').textContent = '';
+
+  // Clear inbox and email content
+  document.getElementById('inboxList').innerHTML = '';
+  document.getElementById('emailContentSection').style.display = 'none';
+  document.getElementById('emailContent').textContent = '';
+  document.getElementById('attachmentsList').innerHTML = '';
+}
+
+  </script>
+</body>
+</html>
